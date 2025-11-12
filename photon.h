@@ -1,72 +1,127 @@
-/*c file photon_common.f*/
-/*c*/
+#ifndef PHOTON_H
+#define PHOTON_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include <stdint.h>
+#include <stddef.h>
+#include <inttypes.h>
+
+/*---------------------------------------------------------------------------*/
+/* Type definitions                                                          */
+/*---------------------------------------------------------------------------*/
+
 #ifndef PHOTONFLOATTYPE
 #define PHOTONFLOATTYPE double
 #endif
+
 typedef PHOTONFLOATTYPE PHOTONFLOAT;
-#define      npp0      5000
-#define NPP npp0
-#define ntasks0    1       
-#define NTASKS ntasks0
-#define ns0     37          
-#define NSM ns0
 
-#define   nseq0           1   
+/*---------------------------------------------------------------------------*/
+/* Constants                                                                 */
+/*---------------------------------------------------------------------------*/
 
-#define   tau0      0.100     
-#define rhod0     0.300    
-#define rhos0   0.500      
+enum {
+    NPP       = 5000,
+    NTASKS    = 1,
+    NSM       = 37,
+    NSEQ      = 1,
+    LENSIN    = 90,
+    LENCOS    = 4 * LENSIN
+};
 
-#define   modlus31  2147483647
-#define epsdet0   1.e-10   
-#define pi0    3.1415926536
+#define TAU0        0.100
+#define RHOD0       0.300
+#define RHOS0       0.500
+#define MODLUS31    2147483647
+#define EPSDET0     1.0e-10
+#define PI0         3.1415926536
 
-#define   lensin0   90        
-#define lencos0   4*lensin0
-#define LENSIN lensin0
-#define LENCOS lencos0
-#define   nppm      npp0-1    
-#define ntasksm   ntasks0-1 
-#define nsm       ns0-1    
+#define NPPM        (NPP - 1)
+#define NTASKSM     (NTASKS - 1)
+#define NSM_M1      (NSM - 1)
+#define NSEQ_M1     (NSEQ - 1)
+#define LENSINM     (LENSIN - 1)
+#define LENCOSM     (LENCOS - 1)
 
-#define   nseqm     nseq0-1   
-#define lensinm   lensin0-1 
-#define lencosm   lencos0-1
+/*---------------------------------------------------------------------------*/
+/* Flags for printp routine                                                  */
+/*---------------------------------------------------------------------------*/
 
-/* flags for printp routine */
 #define MAIN0 0
 #define MAIN1 1
-#define MAINF 0xf
+#define MAINF 0xF
 
-/*c*/
-/*c*/
-/* not used on sun
-      common/readonly/
-  itask(0:1,0:ntasksm), jtask(0:ntasksm), time ,tarray(2)
+/*---------------------------------------------------------------------------*/
+/* Structures                                                                */
+/*---------------------------------------------------------------------------*/
+
+/**
+ * READONLY: Simulates a Fortran COMMON block for read-only data.
  */
-/*c*/
-struct readonly
-  {
-    PHOTONFLOAT 
-        x1      [NSM      ] ,x2      [NSM      ] ,
-        y1      [NSM      ] ,y2      [NSM      ] ,
-        delx    [NSM      ] ,dely    [NSM      ] ,
-        enx     [NSM      ] ,eny     [NSM      ] ,
-        sqln    [NSM      ] ,rhs     [NSM      ] ,
-        spec1   [NSM      ] ,spec2   [NSM      ] ,
-        sintab  [LENSIN  ] ,costab  [LENCOS  ] ;
-  int
-        itask[2][NTASKS], jtask[NTASKS];
-  };
-/*c*/
-   /* ALLOCATE ONE FOR EACH TASK */
-struct writeable
-  {
-    int iseedphi, iseedth, iseedrn, kevent, seconds;
-    int itaske[NSM][NSM], itaskt[NSM][NSM];
-    
-  };
+typedef struct {
+    PHOTONFLOAT
+        x1[NSM], x2[NSM],
+        y1[NSM], y2[NSM],
+        delx[NSM], dely[NSM],
+        enx[NSM], eny[NSM],
+        sqln[NSM], rhs[NSM],
+        spec1[NSM], spec2[NSM],
+        sintab[LENSIN], costab[LENCOS];
+    int32_t itask[2][NTASKS];
+    int32_t jtask[NTASKS];
+} READONLY;
 
-typedef struct writeable WRITEABLE;
-typedef struct readonly READONLY;
+/**
+ * WRITEABLE: Mutable task-specific data.
+ */
+typedef struct {
+    int32_t iseedphi;
+    int32_t iseedth;
+    int32_t iseedrn;
+    int32_t kevent;
+    int32_t seconds;
+    int32_t itaske[NSM][NSM];
+    int32_t itaskt[NSM][NSM];
+} WRITEABLE;
 
+/*---------------------------------------------------------------------------*/
+/* Global instances (like Fortran COMMON blocks)                             */
+/*---------------------------------------------------------------------------*/
+
+extern READONLY g_readonly;
+extern WRITEABLE g_writeable;
+
+/*---------------------------------------------------------------------------*/
+/* Print helpers                                                             */
+/*---------------------------------------------------------------------------*/
+
+/**
+ * Print a summary of the READONLY structure.
+ * Uses C11 PRI macros for safe formatting.
+ */
+static inline void print_readonly_summary(const READONLY *ro) {
+    if (!ro) return;
+    printf("READONLY summary:\n");
+    printf("  x1[0] = %" PRIu64 " (bit pattern)\n",
+           (uint64_t)*(const uint64_t *)&ro->x1[0]);
+    printf("  LENSIN = %d, LENCOS = %d\n", LENSIN, LENCOS);
+}
+
+/**
+ * Print a summary of the WRITEABLE structure.
+ */
+static inline void print_writeable_summary(const WRITEABLE *wr) {
+    if (!wr) return;
+    printf("WRITEABLE summary:\n");
+    printf("  kevent = %" PRId32 "\n", wr->kevent);
+    printf("  seconds = %" PRId32 "\n", wr->seconds);
+}
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PHOTON_H */
